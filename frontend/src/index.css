@@ -1,0 +1,221 @@
+@import 'tailwindcss';
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+/* ─── Tailwind v4 Theme Tokens ─── */
+@theme {
+  /* ── Colors ── */
+  --color-bg-base: #0F1117;
+  --color-bg-surface: #161B27;
+  --color-bg-elevated: #1E2435;
+  --color-bg-input: #131720;
+
+  --color-text-primary: #EDF0F7;
+  --color-text-secondary: #8B93A8;
+  --color-text-muted: #404759;
+  --color-text-on-accent: #0F1117;
+
+  --color-accent: #7C5CFC;
+  --color-accent-hover: #6A4DE8;
+  --color-accent-dim: #2D2458;
+
+  --color-border-default: #1E2435;
+  --color-border-strong: #2A3147;
+  --color-border-accent: #7C5CFC;
+
+  --color-status-success: #34D399;
+  --color-status-warning: #FBBF24;
+  --color-status-error: #F87171;
+  --color-status-info: #60A5FA;
+
+  --color-recording-pulse: #EF4444;
+
+  /* ── Fonts ── */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* ── Radius ── */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* ── Shadows ── */
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+  --shadow-modal: 0 20px 60px rgba(0,0,0,0.6);
+  --shadow-accent: 0 0 0 3px rgba(124, 92, 252, 0.25);
+
+  /* ── Animations ── */
+  --animate-recording-pulse: recording-pulse 1.5s ease-in-out infinite;
+  --animate-status-pulse: status-pulse 2s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.5s ease-in-out infinite;
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-slide-up: slide-up 0.3s ease-out;
+}
+
+/* ─── Keyframes ─── */
+@keyframes recording-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.5); opacity: 0; }
+}
+
+@keyframes status-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.6; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes flip-hint {
+  0%, 100% { transform: rotateY(0deg); }
+  50% { transform: rotateY(15deg); }
+}
+
+/* ─── Base Styles ─── */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  background-color: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Custom Scrollbar ─── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* ─── Selection ─── */
+::selection {
+  background: rgba(124, 92, 252, 0.3);
+  color: var(--color-text-primary);
+}
+
+/* ─── Custom Checkbox ─── */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-input);
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+input[type="checkbox"]:hover {
+  border-color: var(--color-accent);
+}
+input[type="checkbox"]:checked {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 5px;
+  height: 9px;
+  border: solid var(--color-text-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+input[type="checkbox"]:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-accent);
+}
+
+/* ─── Focus Visible ─── */
+*:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-accent);
+}
+
+/* ─── Electron Drag Regions ─── */
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* ─── React Markdown Prose ─── */
+.prose-notes p {
+  margin-bottom: 1em;
+  line-height: 1.7;
+}
+.prose-notes h1, .prose-notes h2, .prose-notes h3 {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  margin-bottom: 0.5em;
+  margin-top: 1.2em;
+}
+.prose-notes ul, .prose-notes ol {
+  padding-left: 1.5em;
+  margin-bottom: 1em;
+}
+.prose-notes li {
+  margin-bottom: 0.3em;
+}
+.prose-notes code {
+  background: var(--color-bg-elevated);
+  padding: 0.15em 0.4em;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+.prose-notes pre {
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  padding: 1em;
+  overflow-x: auto;
+  margin-bottom: 1em;
+}
+.prose-notes pre code {
+  background: none;
+  padding: 0;
+}
+.prose-notes strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.prose-notes a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}

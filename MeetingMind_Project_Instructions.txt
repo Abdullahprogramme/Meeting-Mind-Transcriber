@@ -1,0 +1,1290 @@
+================================================================================
+              MEETINGMIND — LOCAL MEETING & LECTURE ASSISTANT
+                          PROJECT INSTRUCTIONS
+================================================================================
+
+Tech Stack: Python · FastAPI · Whisper · Ollama · Qwen2.5:3b · Electron ·
+            React · TypeScript · Tailwind CSS · Framer Motion
+
+################################################################################
+## Project Description
+################################################################################
+
+MeetingMind is a fully local, fully free desktop application that records
+meetings and lectures, transcribes the audio using OpenAI Whisper (run
+entirely on your machine), and feeds the resulting transcript to Qwen2.5:3b
+via Ollama to generate structured notes: a summary, key points, action items,
+decisions made, and study flashcards.
+
+There is no cloud. No API keys. No subscriptions. No audio ever leaves your
+machine. Everything runs on your hardware — the microphone capture, the
+transcription model, the language model, and the output files.
+
+The user experience is deliberately simple: open the app, click Record, have
+your meeting, click Stop. MeetingMind handles everything else. When processing
+finishes, a beautifully formatted report appears inside the app with all five
+output types displayed in a tabbed interface. Every report is downloadable as
+a Markdown file or a styled PDF. Past meetings are stored in a local SQLite
+database and accessible from a history sidebar.
+
+The frontend is an Electron desktop application wrapping a React + TypeScript
+UI. The backend is a Python FastAPI server spawned automatically by Electron
+on startup and killed on close. Communication between frontend and backend is
+over localhost HTTP — no internet, no sockets required for the MVP.
+
+The design language is calm, focused, and premium — a "tool made for thinkers"
+aesthetic. Deep navy-charcoal backgrounds, soft off-white text, and a single
+electric violet accent. Clean typographic hierarchy. No decorative noise.
+Every visual element serves the information.
+
+################################################################################
+## Tech Stack
+################################################################################
+
+------------------------------------------------------------------------
+Audio Recording
+------------------------------------------------------------------------
+
+  - MediaRecorder API (browser/Electron renderer)
+      * Records microphone input as WebM/Opus chunks
+      * Captures into a Blob, converts to WAV before sending to backend
+      * No external library required — built into Chromium (Electron)
+
+------------------------------------------------------------------------
+Transcription
+------------------------------------------------------------------------
+
+  - openai-whisper (Python package, pip install openai-whisper)
+      * Runs 100% locally, no OpenAI account needed
+      * Model used: "base" by default (good speed/accuracy balance on CPU)
+      * "small" or "medium" optional for better accuracy on GPU machines
+      * Input: WAV file written to temp directory
+      * Output: plain text transcript string
+  - ffmpeg (system dependency, required by whisper for audio decoding)
+      * Must be installed and on PATH: https://ffmpeg.org/download.html
+      * Free and open source
+
+------------------------------------------------------------------------
+AI Summarisation
+------------------------------------------------------------------------
+
+  - Ollama (local LLM runtime, must be installed and running)
+  - Qwen2.5:3b (model pulled via `ollama pull qwen2.5:3b`)
+  - ollama Python client (`pip install ollama`)
+  - All inference is local — no internet required after model download
+
+------------------------------------------------------------------------
+Backend
+------------------------------------------------------------------------
+
+  - Python 3.11+                  : Core language
+  - FastAPI                       : HTTP API server
+  - uvicorn                       : ASGI runner
+  - pydantic                      : Request/response validation
+  - python-multipart              : File upload handling (WAV from frontend)
+  - fpdf2                         : PDF export generation (pure Python, free)
+  - sqlite3                       : Built-in — local meeting history database
+  - pathlib / tempfile / shutil   : File system operations
+
+------------------------------------------------------------------------
+Desktop Frontend
+------------------------------------------------------------------------
+
+  - Electron 30+            : Desktop wrapper, spawns Python backend
+  - React 18 + TypeScript   : UI framework
+  - Vite                    : Build tool (fast HMR in dev)
+  - Tailwind CSS v3         : Utility-first styling
+  - Framer Motion           : Smooth panel and tab animations
+  - Lucide React            : Icon set (MIT license, free)
+  - react-markdown          : Render LLM output as formatted Markdown
+  - react-syntax-highlighter: Code block styling inside notes
+  - electron-builder        : Package into .exe / .dmg / AppImage
+
+------------------------------------------------------------------------
+Export
+------------------------------------------------------------------------
+
+  - Markdown (.md)   : Plain text export, frontend generates directly
+  - PDF (.pdf)       : Backend generates using fpdf2, served as download
+  - Both are generated from the same structured data object
+
+------------------------------------------------------------------------
+Storage
+------------------------------------------------------------------------
+
+  - SQLite            : ~/.meetingmind/meetings.db — all meeting records
+  - Local filesystem  : ~/.meetingmind/exports/ — saved PDF/MD files
+  - No cloud storage. No sync. No accounts. Fully offline after setup.
+
+------------------------------------------------------------------------
+Libraries NOT Used (and why)
+------------------------------------------------------------------------
+
+  - pyaudio / sounddevice   : Replaced by browser MediaRecorder (simpler)
+  - whisper.cpp             : Requires C++ build toolchain; Python whisper
+                              is sufficient for end-of-session transcription
+  - pyannote.audio          : Speaker diarization — out of scope for MVP
+                              (can be added in a future phase)
+  - ChromaDB                : Vector search — out of scope for MVP
+  - Notion API              : Requires account and key — excluded by design
+  - Any cloud AI API        : Excluded by design (cost + privacy)
+
+################################################################################
+## Colour Palette & Design System
+################################################################################
+
+------------------------------------------------------------------------
+Design Philosophy
+------------------------------------------------------------------------
+
+  CALM. FOCUSED. PREMIUM. This is a productivity tool for people in back-to-back
+  meetings or long lectures — the UI must never feel noisy or stressful.
+  The palette is built around deep charcoal-navy backgrounds that feel warmer
+  than pure black, soft off-white text that is easy to read for hours, and a
+  single electric violet accent used only for active/primary states.
+
+  NO GRADIENTS on structural elements. Backgrounds are flat solid fills.
+  The only softness is in border radii (subtle, not bubbly) and in spacing.
+  Typography carries the visual weight — clear hierarchy between heading,
+  body, and metadata. Every colour listed is a solid hex value.
+
+  Think: a premium note-taking app designed by someone who also reads
+  academic papers. Calm but not boring. Dense but not cluttered.
+
+------------------------------------------------------------------------
+Primary Palette
+------------------------------------------------------------------------
+
+  --bg-base         : #0F1117   /* App background — deep charcoal-navy         */
+  --bg-surface      : #161B27   /* Panels, cards, sidebar                      */
+  --bg-elevated     : #1E2435   /* Hovered states, active rows, modals         */
+  --bg-input        : #131720   /* Input fields, code blocks, transcript area  */
+
+  --text-primary    : #EDF0F7   /* Headings, primary content                   */
+  --text-secondary  : #8B93A8   /* Labels, metadata, subtext                   */
+  --text-muted      : #404759   /* Placeholders, disabled, timestamps          */
+  --text-on-accent  : #0F1117   /* Text placed on top of the accent colour     */
+
+  --accent          : #7C5CFC   /* Electric violet — ONE accent, used sparingly*/
+  --accent-hover    : #6A4DE8   /* Accent on hover / pressed state             */
+  --accent-dim      : #2D2458   /* Very dim accent — active bg without glow    */
+
+  --border-default  : #1E2435   /* Subtle dividers between sections            */
+  --border-strong   : #2A3147   /* Panel borders, card outlines                */
+  --border-accent   : #7C5CFC   /* Active/focused component borders            */
+
+------------------------------------------------------------------------
+Semantic Colours
+------------------------------------------------------------------------
+
+  --color-success   : #34D399   /* Teal-green — recording active, done states  */
+  --color-warning   : #FBBF24   /* Amber — processing, pending                 */
+  --color-error     : #F87171   /* Soft red — errors, failed states            */
+  --color-info      : #60A5FA   /* Blue — info badges, transcript running      */
+
+  --recording-pulse : #EF4444   /* Pure red — the live recording dot pulse     */
+
+------------------------------------------------------------------------
+Typography
+------------------------------------------------------------------------
+
+  Font Stack (UI):       Inter — all labels, headings, navigation, body text
+  Font Stack (Mono):     JetBrains Mono — transcript text, timestamps, exports
+  Font Stack (Fallback): system-ui, -apple-system, sans-serif
+
+  Weights used:
+    400 (Regular)  — body text, transcript, secondary labels
+    500 (Medium)   — card labels, tab names, button text
+    600 (SemiBold) — section headings, panel titles
+    700 (Bold)     — app title, primary headings, accent callouts
+
+  Scale:
+    --text-xs     : 11px   /* Timestamps, metadata badges                    */
+    --text-sm     : 13px   /* Secondary labels, transcript speaker tags      */
+    --text-base   : 14px   /* Body text, notes content, chat messages        */
+    --text-lg     : 16px   /* Panel titles, tab labels                       */
+    --text-xl     : 20px   /* Screen headings                                */
+    --text-2xl    : 26px   /* App title                                      */
+
+  Line heights:
+    Tight   : 1.3   (headings)
+    Normal  : 1.6   (body, notes)
+    Relaxed : 1.8   (transcript — easier to scan long text)
+
+------------------------------------------------------------------------
+Spacing & Radius
+------------------------------------------------------------------------
+
+  --radius-sm    : 4px    /* Small tags, badges, input fields                */
+  --radius-md    : 8px    /* Cards, panels, modal containers                 */
+  --radius-lg    : 12px   /* Large modals, export preview cards              */
+  --radius-pill  : 999px  /* Status dots, record button pulse ring           */
+
+  Base spacing unit: 4px grid. All padding/margin values are multiples of 4.
+  Standard panel padding: 20px. Section gaps: 16px. Item gaps: 8–12px.
+
+------------------------------------------------------------------------
+Component Tokens
+------------------------------------------------------------------------
+
+  --shadow-card     : 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3)
+  --shadow-modal    : 0 20px 60px rgba(0,0,0,0.6)
+  --shadow-accent   : 0 0 0 3px rgba(124, 92, 252, 0.25)   /* focus ring    */
+
+  Record button active glow: box-shadow: 0 0 20px rgba(239, 68, 68, 0.4)
+  Accent border glow:        box-shadow: 0 0 12px rgba(124, 92, 252, 0.3)
+
+------------------------------------------------------------------------
+State Colours (recording lifecycle)
+------------------------------------------------------------------------
+
+  IDLE       : Record button — `--bg-elevated` bg, `--border-strong` border
+  RECORDING  : Record button — `--recording-pulse` bg, red pulse ring animation
+  PROCESSING : All panels — `--color-warning` spinner + status text
+  DONE       : Notes panels — fade in with `--color-success` status badge
+  ERROR      : Error banner — `--color-error` left border, soft red bg tint
+
+################################################################################
+## File Structure
+################################################################################
+
+meetingmind/
+│
+├── README.md
+├── requirements.txt                        # Python backend dependencies
+├── .gitignore
+│
+├── backend/                                # All Python logic
+│   ├── __init__.py
+│   ├── main.py                             # FastAPI app entry point
+│   ├── config.py                           # Paths, model names, settings
+│   │
+│   ├── routes/
+│   │   ├── __init__.py
+│   │   ├── record.py                       # POST /api/transcribe (WAV upload)
+│   │   ├── process.py                      # POST /api/process (transcript → notes)
+│   │   ├── export.py                       # GET  /api/export/pdf, /api/export/md
+│   │   ├── history.py                      # GET/DELETE /api/history
+│   │   └── status.py                       # GET /api/status (health check)
+│   │
+│   ├── services/
+│   │   ├── __init__.py
+│   │   ├── transcriber.py                  # Whisper transcription logic
+│   │   ├── summariser.py                   # Ollama/Qwen prompt + response parsing
+│   │   ├── exporter.py                     # PDF (fpdf2) + Markdown generation
+│   │   └── database.py                     # SQLite connection + CRUD
+│   │
+│   ├── models/
+│   │   ├── __init__.py
+│   │   └── schemas.py                      # Pydantic models for all API types
+│   │
+│   ├── prompts/
+│   │   ├── __init__.py
+│   │   └── templates.py                    # All Qwen prompt strings
+│   │
+│   └── db/
+│       └── migrations/
+│           └── 001_initial.sql             # SQLite schema
+│
+├── frontend/                               # Electron + React app
+│   ├── package.json
+│   ├── vite.config.ts
+│   ├── tailwind.config.ts
+│   ├── tsconfig.json
+│   ├── tsconfig.node.json
+│   │
+│   ├── electron/
+│   │   ├── main.ts                         # Electron main process
+│   │   └── preload.ts                      # Context bridge (IPC)
+│   │
+│   └── src/
+│       ├── main.tsx                        # React entry point
+│       ├── App.tsx                         # Root + view routing
+│       ├── index.css                       # Tailwind base + CSS variables
+│       │
+│       ├── components/
+│       │   │
+│       │   ├── layout/
+│       │   │   ├── AppShell.tsx            # Outer shell: sidebar + main area
+│       │   │   ├── Sidebar.tsx             # Left nav: logo + meeting list
+│       │   │   ├── TopBar.tsx              # Current meeting title + status
+│       │   │   └── StatusBar.tsx           # Bottom bar: model + whisper status
+│       │   │
+│       │   ├── recorder/
+│       │   │   ├── RecordButton.tsx        # The main record/stop button
+│       │   │   ├── RecordingTimer.tsx      # Live elapsed time display
+│       │   │   ├── AudioVisualiser.tsx     # Live waveform bars (canvas)
+│       │   │   └── RecordingPanel.tsx      # Container: button + timer + wave
+│       │   │
+│       │   ├── transcript/
+│       │   │   ├── TranscriptPanel.tsx     # Scrollable raw transcript area
+│       │   │   └── TranscriptLine.tsx      # Single timestamped line
+│       │   │
+│       │   ├── notes/
+│       │   │   ├── NotesContainer.tsx      # Tab bar + active tab content
+│       │   │   ├── SummaryTab.tsx          # Prose summary from Qwen
+│       │   │   ├── KeyPointsTab.tsx        # Bullet list of key points
+│       │   │   ├── ActionItemsTab.tsx      # Checkable action item list
+│       │   │   ├── DecisionsTab.tsx        # Decisions made list
+│       │   │   └── FlashcardsTab.tsx       # Flip-card grid for Q/A pairs
+│       │   │
+│       │   ├── history/
+│       │   │   ├── HistorySidebar.tsx      # Past meetings list in sidebar
+│       │   │   └── HistoryEntry.tsx        # Single past meeting row
+│       │   │
+│       │   ├── export/
+│       │   │   └── ExportBar.tsx           # Download MD / PDF buttons
+│       │   │
+│       │   └── ui/
+│       │       ├── Badge.tsx               # Small status/type badges
+│       │       ├── Button.tsx              # Reusable button variants
+│       │       ├── Spinner.tsx             # Loading spinner (CSS animation)
+│       │       ├── Tabs.tsx                # Generic tab component
+│       │       ├── EmptyState.tsx          # "No meeting yet" placeholder
+│       │       └── Toast.tsx               # Notification toasts
+│       │
+│       ├── hooks/
+│       │   ├── useRecorder.ts              # MediaRecorder logic + state
+│       │   ├── useMeeting.ts               # Full meeting lifecycle state
+│       │   ├── useHistory.ts               # Past meetings API calls
+│       │   └── useExport.ts                # Export API calls + download trigger
+│       │
+│       ├── store/
+│       │   └── meetingStore.ts             # Zustand global state
+│       │
+│       ├── api/
+│       │   └── client.ts                   # Axios/fetch wrapper for backend
+│       │
+│       └── types/
+│           └── index.ts                    # All shared TypeScript interfaces
+│
+├── tests/
+│   ├── test_transcriber.py
+│   ├── test_summariser.py
+│   ├── test_exporter.py
+│   └── test_database.py
+│
+└── scripts/
+    ├── setup.sh                            # One-time setup (venv, pip, models)
+    └── dev.sh                              # Start backend + frontend in dev mode
+
+################################################################################
+## Phase Breakdown
+################################################################################
+
+================================================================================
+PHASE 1 — PYTHON BACKEND CORE
+================================================================================
+Goal: Build and verify the entire Python pipeline in isolation — audio intake,
+transcription, summarisation, export, and storage — before any UI is added.
+All services are testable from the command line or a Python REPL.
+
+--------------------------------------------------------------------------------
+Step 1 — Project Setup & Environment
+--------------------------------------------------------------------------------
+
+  1a. Create the project root: `meetingmind/`
+  1b. Create Python virtual environment: `python -m venv .venv`
+  1c. Create `requirements.txt`:
+        fastapi>=0.111.0
+        uvicorn[standard]>=0.29.0
+        pydantic>=2.0.0
+        python-multipart>=0.0.9
+        openai-whisper>=20231117
+        ollama>=0.3.0
+        fpdf2>=2.7.9
+  1d. Install: `pip install -r requirements.txt`
+  1e. Verify Ollama is installed: `ollama --version`
+  1f. Pull model: `ollama pull qwen2.5:3b`
+  1g. Verify ffmpeg is on PATH: `ffmpeg -version`
+      (Required by Whisper. Install via: https://ffmpeg.org/download.html)
+  1h. Create all directories and empty `__init__.py` files per file structure
+  1i. Create `.gitignore`:
+        .venv/
+        __pycache__/
+        *.db
+        *.pyc
+        *.wav
+        *.webm
+        dist/
+        node_modules/
+        ~/.meetingmind/
+
+--------------------------------------------------------------------------------
+Step 2 — Configuration (backend/config.py)
+--------------------------------------------------------------------------------
+
+  2a. Define `APP_DIR = Path.home() / ".meetingmind"` — user data directory
+  2b. Define `DB_PATH = APP_DIR / "meetings.db"`
+  2c. Define `EXPORTS_DIR = APP_DIR / "exports"`
+  2d. Define `TEMP_DIR = APP_DIR / "temp"` — for .wav files during processing
+  2e. Define `WHISPER_MODEL = "base"` — switchable to "small" or "medium"
+  2f. Define `OLLAMA_MODEL = "qwen2.5:3b"`
+  2g. Define `OLLAMA_URL = "http://localhost:11434"`
+  2h. Add `ensure_dirs()` function that creates APP_DIR, EXPORTS_DIR, TEMP_DIR
+      if they do not exist — called on backend startup
+
+--------------------------------------------------------------------------------
+Step 3 — Database Layer (backend/services/database.py + db/)
+--------------------------------------------------------------------------------
+
+  3a. Create `db/migrations/001_initial.sql`:
+
+        CREATE TABLE IF NOT EXISTS meetings (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            title         TEXT NOT NULL,
+            recorded_at   TEXT NOT NULL,          -- ISO 8601 timestamp
+            duration_sec  INTEGER,
+            transcript    TEXT,
+            summary       TEXT,
+            key_points    TEXT,                   -- JSON array of strings
+            action_items  TEXT,                   -- JSON array of strings
+            decisions     TEXT,                   -- JSON array of strings
+            flashcards    TEXT,                   -- JSON array of {q, a} objects
+            export_md_path  TEXT,
+            export_pdf_path TEXT
+        );
+
+  3b. Implement `database.py`:
+        - `get_connection() -> sqlite3.Connection`
+        - `init_db()` — runs migration SQL, creates table if not exists
+        - `save_meeting(meeting: MeetingRecord) -> int` — inserts, returns id
+        - `update_meeting(id: int, **fields)` — partial update (for adding
+          notes after transcription is done)
+        - `get_all_meetings() -> list[MeetingRecord]` — for history sidebar
+        - `get_meeting(id: int) -> MeetingRecord | None`
+        - `delete_meeting(id: int)` — removes row, deletes export files
+
+--------------------------------------------------------------------------------
+Step 4 — Pydantic Schemas (backend/models/schemas.py)
+--------------------------------------------------------------------------------
+
+  4a. `TranscribeRequest`  — unused (multipart file upload, no body needed)
+  4b. `TranscribeResponse` — `{ transcript: str, duration_sec: int }`
+  4c. `ProcessRequest`     — `{ meeting_id: int, transcript: str, title: str }`
+  4d. `Flashcard`          — `{ question: str, answer: str }`
+  4e. `ProcessResponse`    — `{ meeting_id: int, summary: str,
+                                key_points: list[str], action_items: list[str],
+                                decisions: list[str], flashcards: list[Flashcard] }`
+  4f. `MeetingRecord`      — mirrors all database columns
+  4g. `StatusResponse`     — `{ whisper: bool, ollama: bool, model: str,
+                                 db: bool }`
+  4h. `ExportResponse`     — `{ format: str, filename: str, download_url: str }`
+
+--------------------------------------------------------------------------------
+Step 5 — Transcription Service (backend/services/transcriber.py)
+--------------------------------------------------------------------------------
+
+  5a. Import `whisper` and load model once at module level (lazy, on first call):
+        `_model = None`
+        `def get_model(): global _model; if not _model: _model = whisper.load_model(WHISPER_MODEL); return _model`
+  5b. Implement `transcribe(wav_path: Path) -> TranscriptionResult`:
+        - Calls `model.transcribe(str(wav_path))`
+        - Returns `TranscriptionResult(text: str, duration_sec: int)`
+        - `duration_sec` derived from `result["segments"][-1]["end"]` if present
+  5c. Implement `save_audio(file_bytes: bytes, filename: str) -> Path`:
+        - Writes incoming bytes to `TEMP_DIR / filename`
+        - Returns the Path
+  5d. Implement `cleanup_audio(wav_path: Path)`:
+        - Deletes temp WAV file after transcription is complete
+  5e. Note: Whisper "base" model downloads (~140MB) on first use. This is
+      cached by Whisper in `~/.cache/whisper/` automatically. No action needed.
+
+--------------------------------------------------------------------------------
+Step 6 — Prompt Templates (backend/prompts/templates.py)
+--------------------------------------------------------------------------------
+
+  6a. `NOTES_PROMPT` — the primary extraction prompt. Design rules:
+        - Clear structured sections each with a header
+        - Explicit format for each section (Qwen 3B needs explicit instruction)
+        - Tells the model to return ONLY the structured content, no preamble
+
+      Template:
+        """
+        You are a professional meeting assistant. Analyse the following meeting
+        transcript and extract structured notes. Return ONLY the sections below
+        with no preamble, no commentary, and no closing remarks.
+
+        === SUMMARY ===
+        Write a 3–5 sentence prose summary of the entire meeting. Focus on what
+        was discussed, not who attended.
+
+        === KEY POINTS ===
+        List the 5–10 most important points raised. One per line. Start each
+        with a hyphen (-).
+
+        === ACTION ITEMS ===
+        List every task, follow-up, or commitment mentioned. Format each as:
+        - [Person or "Team"] → [Action] (by [deadline if mentioned, else "TBD"])
+
+        === DECISIONS ===
+        List every decision that was made or agreed upon. One per line, starting
+        with a hyphen (-). If no explicit decisions were made, write: None recorded.
+
+        === FLASHCARDS ===
+        Generate 5–8 study flashcards from the content. Format each as:
+        Q: [question]
+        A: [answer]
+
+        TRANSCRIPT:
+        {transcript}
+        """
+
+  6b. `TITLE_PROMPT` — short prompt to generate a meeting title from transcript:
+        """
+        Given this transcript excerpt, generate a short (4–8 word) descriptive
+        title for this meeting. Return ONLY the title, nothing else.
+
+        Transcript (first 500 chars):
+        {excerpt}
+        """
+
+  6c. `STATUS_CHECK_PROMPT` — tiny prompt to verify model is responding:
+        `"Reply with exactly: OK"`
+
+--------------------------------------------------------------------------------
+Step 7 — Summarisation Service (backend/services/summariser.py)
+--------------------------------------------------------------------------------
+
+  7a. Import `ollama` and implement `check_ollama() -> bool`:
+        - Tries to send STATUS_CHECK_PROMPT
+        - Returns True if response is received, False on connection error
+
+  7b. Implement `generate_notes(transcript: str) -> NotesResult`:
+        - Sends NOTES_PROMPT filled with transcript to Qwen via `ollama.chat()`
+        - Uses `stream=False` (full response, not streaming) for reliability
+        - Parses the response text using `_parse_notes(raw: str) -> NotesResult`
+        - Returns `NotesResult` dataclass with all five fields
+
+  7c. Implement `_parse_notes(raw: str) -> NotesResult`:
+        - Splits response on `=== SECTION NAME ===` markers
+        - Extracts text between each marker pair
+        - Parses KEY POINTS, ACTION ITEMS, DECISIONS as line-split lists
+          (split on `\n`, strip, filter empty lines)
+        - Parses FLASHCARDS by finding Q:/A: pairs line by line
+        - Returns populated `NotesResult`
+
+  7d. Implement `generate_title(transcript: str) -> str`:
+        - Sends TITLE_PROMPT with first 500 chars of transcript
+        - Returns stripped response string
+        - Fallback: `"Meeting — {datetime.now().strftime('%b %d %Y')}"` on error
+
+  7e. `NotesResult` dataclass:
+        - summary: str
+        - key_points: list[str]
+        - action_items: list[str]
+        - decisions: list[str]
+        - flashcards: list[dict]   (each: {"question": str, "answer": str})
+
+--------------------------------------------------------------------------------
+Step 8 — Export Service (backend/services/exporter.py)
+--------------------------------------------------------------------------------
+
+  8a. Implement `export_markdown(meeting: MeetingRecord) -> Path`:
+        Generates a `.md` file with this structure:
+
+          # {title}
+          **Date:** {recorded_at}  |  **Duration:** {duration}
+
+          ## Summary
+          {summary}
+
+          ## Key Points
+          {bullet list}
+
+          ## Action Items
+          {bullet list with owner → task format}
+
+          ## Decisions
+          {bullet list}
+
+          ## Flashcards
+          **Q:** {question}
+          **A:** {answer}
+          (repeated for each card)
+
+          ---
+          *Generated by MeetingMind · Fully local · No data sent online*
+
+        Saves to `EXPORTS_DIR/{meeting_id}_{slugified_title}.md`
+        Returns the Path.
+
+  8b. Implement `export_pdf(meeting: MeetingRecord) -> Path`:
+        Uses `fpdf2` (FPDF2 class) to generate a styled PDF:
+        - Page background: white (#FFFFFF) — PDF convention
+        - Header bar: dark rectangle (#0F1117) with white title text
+        - Section headings: bold, accent violet underline bar (#7C5CFC)
+        - Body text: Inter-equivalent (Helvetica in fpdf2), 11pt, dark grey
+        - Each section on its own visual block with subtle top border
+        - Footer: "Generated by MeetingMind — Local & Private" in small grey
+        Saves to `EXPORTS_DIR/{meeting_id}_{slugified_title}.pdf`
+        Returns the Path.
+
+  8c. Implement `slugify(text: str) -> str`:
+        Converts meeting title to a safe filename:
+        lowercase, spaces → underscores, strip special chars.
+
+================================================================================
+PHASE 2 — FASTAPI ROUTES
+================================================================================
+Goal: Expose the Phase 1 services as a clean HTTP API that the Electron
+frontend can call. All routes are localhost only. No auth needed.
+
+--------------------------------------------------------------------------------
+Step 9 — Server Entry Point (backend/main.py)
+--------------------------------------------------------------------------------
+
+  9a. Create FastAPI app instance with title "MeetingMind API"
+  9b. Add CORS middleware: allow origins `["http://localhost:*", "file://*"]`
+  9c. Include routers: `/api/transcribe`, `/api/process`, `/api/export`,
+      `/api/history`, `/api/status`
+  9d. Add startup event handler:
+        - Call `config.ensure_dirs()`
+        - Call `database.init_db()`
+        - Log: "MeetingMind backend ready on port 8766"
+  9e. Add global exception handler: returns `{"error": str(exc)}` with 500 status
+  9f. Run with: `uvicorn backend.main:app --host 127.0.0.1 --port 8766`
+
+--------------------------------------------------------------------------------
+Step 10 — Status Route (backend/routes/status.py)
+--------------------------------------------------------------------------------
+
+  GET /api/status
+    Checks and returns:
+      whisper: bool    — whether whisper model can be loaded (file exists)
+      ollama: bool     — whether `summariser.check_ollama()` returns True
+      model: str       — current model name from config
+      db: bool         — whether DB file exists and is accessible
+    Response: `StatusResponse`
+
+    The frontend polls this on startup to show the status bar state.
+
+--------------------------------------------------------------------------------
+Step 11 — Transcription Route (backend/routes/record.py)
+--------------------------------------------------------------------------------
+
+  POST /api/transcribe
+    Accepts: multipart form with field `audio` (WAV file bytes)
+             form field `meeting_id: int` (pre-created meeting ID)
+    Steps:
+      1. Save uploaded bytes to TEMP_DIR using `transcriber.save_audio()`
+      2. Run `transcriber.transcribe(wav_path)` — this takes 10–60s
+      3. Update meeting row in DB with transcript + duration
+      4. Delete temp WAV via `transcriber.cleanup_audio()`
+      5. Return `TranscribeResponse`
+    Error: If whisper fails, return 500 with descriptive error message.
+
+  POST /api/meeting/new
+    Body: `{ title: str }` (optional, can be empty — auto-titled after transcription)
+    Creates a new meeting row in DB with `recorded_at = now()`, status pending.
+    Returns `{ meeting_id: int }`
+
+--------------------------------------------------------------------------------
+Step 12 — Processing Route (backend/routes/process.py)
+--------------------------------------------------------------------------------
+
+  POST /api/process
+    Body: `ProcessRequest { meeting_id: int, transcript: str, title: str }`
+    Steps:
+      1. Call `summariser.generate_notes(transcript)` — takes 15–60s for 3B model
+      2. If `title` is empty: call `summariser.generate_title(transcript)`
+      3. Update meeting row in DB with all notes fields + final title
+      4. Return `ProcessResponse`
+
+    This route is called after transcription completes (or can be called
+    standalone if a transcript is pasted manually in a future feature).
+
+--------------------------------------------------------------------------------
+Step 13 — History Routes (backend/routes/history.py)
+--------------------------------------------------------------------------------
+
+  GET /api/history
+    Returns: `{ meetings: list[MeetingRecord] }` — all meetings, newest first
+
+  GET /api/history/{id}
+    Returns: single `MeetingRecord`
+
+  DELETE /api/history/{id}
+    Deletes meeting row + export files
+    Returns: `{ deleted: true }`
+
+--------------------------------------------------------------------------------
+Step 14 — Export Routes (backend/routes/export.py)
+--------------------------------------------------------------------------------
+
+  GET /api/export/{id}/markdown
+    Calls `exporter.export_markdown(meeting)`
+    Returns the .md file as a download (`FileResponse`)
+
+  GET /api/export/{id}/pdf
+    Calls `exporter.export_pdf(meeting)`
+    Returns the .pdf file as a download (`FileResponse`)
+
+================================================================================
+PHASE 3 — ELECTRON + REACT FRONTEND
+================================================================================
+Goal: Build the desktop application. Electron spawns the Python backend on
+startup, loads the React app in a BrowserWindow, and shuts the backend down
+on close. Three main views: the active meeting workspace, and past meetings
+from the history sidebar.
+
+--------------------------------------------------------------------------------
+Step 15 — Electron Scaffolding (frontend/)
+--------------------------------------------------------------------------------
+
+  15a. Scaffold: `npm create vite@latest . -- --template react-ts`
+  15b. Install Electron:
+         `npm install --save-dev electron electron-builder concurrently wait-on`
+  15c. Install frontend deps:
+         `npm install framer-motion lucide-react react-markdown zustand axios`
+         `npm install react-syntax-highlighter @types/react-syntax-highlighter`
+  15d. Install Tailwind:
+         `npm install -D tailwindcss postcss autoprefixer`
+         `npx tailwindcss init -p`
+  15e. Configure Tailwind `tailwind.config.ts`:
+         - Content: `["./src/**/*.{ts,tsx}", "./electron/**/*.ts"]`
+         - Extend theme with all colour tokens from palette above
+         - Add Inter + JetBrains Mono via CSS `@import` in `index.css`
+  15f. Add all CSS variables to `src/index.css` under `:root {}` exactly
+       matching the palette section of this document
+
+  15g. Configure `package.json` scripts:
+         "dev":       "concurrently \"npm run dev:vite\" \"npm run dev:electron\""
+         "dev:vite":  "vite"
+         "dev:electron": "wait-on http://localhost:5173 && electron ."
+         "build":     "vite build && electron-builder"
+
+--------------------------------------------------------------------------------
+Step 16 — Electron Main Process (frontend/electron/main.ts)
+--------------------------------------------------------------------------------
+
+  16a. On `app.whenReady()`:
+        - Spawn Python backend:
+            `const backend = spawn("python", ["-m", "uvicorn",
+             "backend.main:app", "--host", "127.0.0.1", "--port", "8766"],
+             { cwd: projectRoot })`
+        - Pipe backend stdout/stderr to main process console (dev mode)
+        - Wait 2 seconds, then create BrowserWindow
+  16b. BrowserWindow config:
+        - width: 1200, height: 780, minWidth: 960, minHeight: 640
+        - backgroundColor: `#0F1117` (matches --bg-base, no flash on load)
+        - titleBarStyle: `hidden` (custom frameless top bar on macOS)
+        - webPreferences: { contextIsolation: true, preload: preload.js }
+  16c. Load URL: `http://localhost:5173` (dev) or `dist/index.html` (prod)
+  16d. On `app.on("before-quit")`: kill Python backend subprocess
+  16e. On `app.on("window-all-closed")`: quit app (all platforms including macOS)
+
+  16f. IPC handlers (via `ipcMain.handle`):
+        - `"open-save-dialog"` — opens Electron save file dialog for export
+        - `"get-app-version"` — returns package.json version string
+
+--------------------------------------------------------------------------------
+Step 17 — App Shell & Layout (frontend/src/)
+--------------------------------------------------------------------------------
+
+  17a. `App.tsx` — root component:
+        - Zustand store provides `currentMeetingId`, `view`
+        - Renders `<AppShell>` which contains `<Sidebar>` + `<MainArea>`
+        - `<MainArea>` shows either `<WorkspaceView>` or `<MeetingDetailView>`
+          based on whether a meeting is selected from history
+
+  17b. `AppShell.tsx` — three-column layout:
+        ┌──────────────────────────────────────────────────────────────────┐
+        │  TOPBAR — MeetingMind · [current meeting title] · [status dots] │
+        ├────────────┬─────────────────────────────────────────────────────┤
+        │            │                                                     │
+        │  SIDEBAR   │             MAIN WORKSPACE                         │
+        │  240px     │                                                     │
+        │            │  ┌──────────────────────────────────────────────┐  │
+        │ [New Mtg]  │  │  RECORDING PANEL                             │  │
+        │            │  │  [AudioVisualiser]  [RecordButton]  [Timer]  │  │
+        │ Past:      │  └──────────────────────────────────────────────┘  │
+        │ • Mtg 1    │  ┌──────────────────────────────────────────────┐  │
+        │ • Mtg 2    │  │  TRANSCRIPT PANEL                            │  │
+        │ • Mtg 3    │  │  (empty until recording stops)               │  │
+        │            │  └──────────────────────────────────────────────┘  │
+        │            │  ┌──────────────────────────────────────────────┐  │
+        │            │  │  NOTES PANEL — [tabs] Summary / Points / ... │  │
+        │            │  │  (empty until processing done)               │  │
+        │            │  └──────────────────────────────────────────────┘  │
+        ├────────────┴─────────────────────────────────────────────────────┤
+        │  STATUSBAR — Whisper: ● ready  Ollama: ● ready  qwen2.5:3b      │
+        └──────────────────────────────────────────────────────────────────┘
+
+  17c. Sidebar width: 240px. bg: `--bg-surface`. No border — visual separation
+       by background colour contrast alone.
+  17d. TopBar height: 44px. bg: `--bg-surface`. Custom drag region for frameless window.
+       App name "MEETINGMIND" in JetBrains Mono bold at 13px, `--accent` colour.
+  17e. StatusBar height: 28px. bg: `--bg-elevated`. Two status dots + labels
+       in 11px `--text-muted`. Dots: green = ready, amber = loading, red = offline.
+
+--------------------------------------------------------------------------------
+Step 18 — Recording Panel (frontend/src/components/recorder/)
+--------------------------------------------------------------------------------
+
+  18a. `RecordButton.tsx`:
+        IDLE state:
+          - Circle button, 72px diameter
+          - Background: `--bg-elevated`
+          - Border: 2px solid `--border-strong`
+          - Icon: Mic (Lucide), 28px, `--text-secondary`
+          - Label below: "Start Recording" in 12px `--text-muted`
+          - Hover: border → `--border-accent`, icon → `--accent`, subtle scale 1.03
+
+        RECORDING state:
+          - Background: `#EF4444` (`--recording-pulse`)
+          - Animated pulse ring: `@keyframes pulse` expanding ring in red/30% opacity
+          - Icon: Square (stop), white
+          - Label: "Stop & Transcribe" in 12px white
+          - box-shadow: `0 0 20px rgba(239, 68, 68, 0.4)`
+
+        PROCESSING state:
+          - Button disabled, opacity 0.5
+          - Icon replaced by `<Spinner>` in `--color-warning`
+          - Label: "Processing..." in amber
+
+  18b. `RecordingTimer.tsx`:
+        - Shows `MM:SS` elapsed time while recording
+        - Monospace font (JetBrains Mono), 32px, `--text-primary`
+        - Hidden when IDLE, visible with fade-in when RECORDING starts
+
+  18c. `AudioVisualiser.tsx`:
+        - HTML5 Canvas element, 300px × 48px
+        - Uses `AnalyserNode` from Web Audio API to get frequency data
+        - Renders ~30 vertical bars, colour: `--accent` (#7C5CFC)
+        - Bars animate at ~30fps while recording
+        - Canvas is blank/hidden when not recording
+
+  18d. `RecordingPanel.tsx`:
+        - Horizontal layout: [Visualiser left] [Button center] [Timer right]
+        - Wrapped in a `--bg-surface` panel with `--border-default` border
+        - Padding: 24px vertical, 32px horizontal
+        - Framer Motion: fades in on mount
+
+--------------------------------------------------------------------------------
+Step 19 — useRecorder Hook (frontend/src/hooks/useRecorder.ts)
+--------------------------------------------------------------------------------
+
+  19a. State: `status: "idle" | "recording" | "processing" | "done" | "error"`
+  19b. `startRecording()`:
+        - Calls `navigator.mediaDevices.getUserMedia({ audio: true })`
+        - Creates `MediaRecorder` with `mimeType: "audio/webm;codecs=opus"`
+        - Collects chunks in `dataChunks: Blob[]` via `ondataavailable`
+        - Stores `MediaStream` for audio visualiser access
+        - Sets status → "recording", starts timer
+  19c. `stopRecording() -> Promise<void>`:
+        - Calls `mediaRecorder.stop()`
+        - On `onstop`: assembles Blob from chunks, converts to WAV via
+          `audioContext.decodeAudioData()` + `encodeWAV()` helper
+        - Sets status → "processing"
+        - Calls `api.transcribe(wavBlob, meetingId)`
+        - On response: updates transcript in store
+        - Calls `api.process(meetingId, transcript, title)`
+        - On response: updates notes in store, sets status → "done"
+  19d. WAV encoding: pure JavaScript implementation of PCM WAV header writing.
+       No external library needed. Converts Float32Array audio data to 16-bit
+       PCM WAV format with correct RIFF header. ~40 lines of code.
+
+--------------------------------------------------------------------------------
+Step 20 — Transcript Panel (frontend/src/components/transcript/)
+--------------------------------------------------------------------------------
+
+  20a. `TranscriptPanel.tsx`:
+        - Scrollable box, flex-grow to fill available space
+        - Background: `--bg-input`, border: `--border-default`
+        - Header row: "TRANSCRIPT" label (13px semibold, `--text-secondary`) +
+          word count badge (right-aligned, `--bg-elevated` rounded badge)
+        - Empty state: centered italic text "Transcript will appear here after
+          recording stops." in `--text-muted`, with a subtle Mic icon above it
+
+        - When PROCESSING: shows a pulsing skeleton placeholder (3 lines of
+          varying width, animated with CSS opacity 0.4 → 0.7 → 0.4)
+
+        - When transcript is ready: renders raw text in JetBrains Mono, 13px,
+          `--text-primary`, line-height 1.8. No line-by-line splitting in MVP.
+
+  20b. `TranscriptLine.tsx` (future-ready component):
+        - Props: `text: string, timestamp?: string`
+        - Renders timestamp in `--text-muted` + text in `--text-primary`
+        - Prepared for speaker diarization data in a future phase
+
+--------------------------------------------------------------------------------
+Step 21 — Notes Panel (frontend/src/components/notes/)
+--------------------------------------------------------------------------------
+
+  21a. `NotesContainer.tsx`:
+        - Contains tab bar + content area
+        - 5 tabs: Summary · Key Points · Action Items · Decisions · Flashcards
+        - Tab bar: horizontal, `--bg-elevated` background, full width
+        - Active tab: `--accent` bottom border (2px), `--text-primary` text
+        - Inactive tab: `--text-secondary` text, no border
+        - Framer Motion `AnimatePresence` for tab content transitions:
+            fade + 6px y-offset, 200ms ease-out
+
+        - When IDLE or PROCESSING: all tabs show an EmptyState with a
+          relevant icon + message ("Notes appear here after the meeting ends")
+
+  21b. `SummaryTab.tsx`:
+        - Renders summary text via `react-markdown`
+        - `--text-primary`, 14px, line-height 1.7
+        - Prose max-width: 720px, centered within panel
+
+  21c. `KeyPointsTab.tsx`:
+        - Renders as a styled unordered list
+        - Each item: left `--accent` vertical bar (3px), `--bg-elevated` bg,
+          padding 12px, radius 4px, `--text-primary` text
+        - Items stagger in with Framer Motion: 0.05s delay between each
+
+  21d. `ActionItemsTab.tsx`:
+        - Each action item rendered as a row with a checkbox (purely visual MVP —
+          check state held in component state, not persisted)
+        - Format: [checkbox] [owner badge] → [action text] · [deadline]
+        - Owner badge: `--accent-dim` bg, `--accent` text, pill radius
+        - Checked item: line-through, `--text-muted` colour
+
+  21e. `DecisionsTab.tsx`:
+        - Simple list. Each item: diamond (◆) bullet in `--accent`, then text.
+        - If `decisions` array is empty: shows "No explicit decisions recorded."
+          in `--text-muted` italic
+
+  21f. `FlashcardsTab.tsx`:
+        - Grid layout: 2 columns on wide panel, 1 column on narrow
+        - Each flashcard: flip card (CSS 3D transform on click)
+        - Front face: `--bg-elevated` bg, `--accent` top border bar (4px),
+          "Q" label in `--text-muted`, question text in `--text-primary`
+        - Back face: `--accent-dim` bg, `--accent` border, "A" label, answer text
+        - Flip animation: CSS `rotateY(180deg)` with `backface-visibility: hidden`
+
+--------------------------------------------------------------------------------
+Step 22 — History Sidebar (frontend/src/components/history/)
+--------------------------------------------------------------------------------
+
+  22a. `HistorySidebar.tsx` (inside `Sidebar.tsx`):
+        - "New Meeting" button at top: full width, `--accent` bg,
+          `--text-on-accent` text, 0 radius, 36px height
+        - Divider + "PAST MEETINGS" label in `--text-muted` 11px uppercase
+        - Scrollable list of `<HistoryEntry>` rows below
+
+  22b. `HistoryEntry.tsx`:
+        - Height: 56px, full sidebar width
+        - Layout: [title line] + [date + duration below]
+        - Title: 13px medium, `--text-primary`, single line truncate
+        - Meta: 11px, `--text-muted`
+        - Active (currently viewed): `--accent-dim` bg, `--accent` left border 3px
+        - Hover: `--bg-elevated` bg transition 150ms
+        - Right-click or hover: shows delete (Trash icon) button in `--color-error`
+
+--------------------------------------------------------------------------------
+Step 23 — Export Bar (frontend/src/components/export/)
+--------------------------------------------------------------------------------
+
+  23a. `ExportBar.tsx`:
+        - Appears at the bottom of the Notes panel when notes are ready
+        - Horizontal bar: `--bg-elevated` bg, `--border-default` top border
+        - Two buttons side by side:
+            [↓ Download Markdown]   [↓ Download PDF]
+        - Button style: `--bg-surface` bg, `--border-strong` border, 0 radius,
+          `--text-primary` text, 13px, padding 8px 16px
+        - Hover: `--bg-elevated` bg, `--border-accent` border
+        - On click: calls `GET /api/export/{id}/markdown` or `/pdf`
+          and triggers browser download via `<a download>` trick
+
+--------------------------------------------------------------------------------
+Step 24 — Global State (frontend/src/store/meetingStore.ts)
+--------------------------------------------------------------------------------
+
+  Zustand store shape:
+    {
+      currentMeetingId: number | null,
+      status: "idle" | "recording" | "processing" | "done" | "error",
+      transcript: string,
+      notes: {
+        summary: string,
+        key_points: string[],
+        action_items: string[],
+        decisions: string[],
+        flashcards: { question: string, answer: string }[]
+      } | null,
+      meetings: MeetingRecord[],         // history list
+      setStatus: (s) => void,
+      setTranscript: (t) => void,
+      setNotes: (n) => void,
+      setCurrentMeeting: (id) => void,
+      loadHistory: () => Promise<void>,
+    }
+
+--------------------------------------------------------------------------------
+Step 25 — UI Polish & Final Integration
+--------------------------------------------------------------------------------
+
+  25a. Toast notification system (`ui/Toast.tsx`):
+        - Toasts render bottom-right, stack vertically
+        - Auto-dismiss after 4 seconds
+        - Success: `--color-success` left border, checkmark icon
+        - Error: `--color-error` left border, X icon
+        - Processing: `--color-warning` left border, spinner
+        - Framer Motion: slide in from right (x: 40 → 0), fade out on dismiss
+
+  25b. Loading states:
+        - While backend processes transcript: show skeleton shimmer in
+          transcript panel (animated bg gradient sweep — only this one gradient
+          is acceptable as it is a loading animation, not a design element)
+        - While notes generate: spinner + "Qwen is summarising your meeting..."
+          text in `--color-warning`
+
+  25c. Empty app state (first launch):
+        - Center of main area: large Mic icon in `--text-muted` (64px)
+        - Heading: "Ready to record" in `--text-secondary` 20px
+        - Subtext: "Click the microphone to start your first meeting" 14px
+
+  25d. Meeting title:
+        - Auto-generated by Qwen (TITLE_PROMPT) after transcription
+        - Shown in TopBar after notes complete
+        - Editable inline: click title → becomes input field → blur saves
+          via `PUT /api/history/{id}` (add this minimal route)
+
+  25e. Keyboard shortcuts:
+        - Space (when focused on record panel) → toggle record/stop
+        - Ctrl+1/2/3/4/5 → switch notes tabs
+        - Ctrl+E → focus export bar
+
+  25f. Electron-builder config in `package.json`:
+        - appId: `com.meetingmind.app`
+        - productName: `MeetingMind`
+        - Platforms: win (NSIS), mac (dmg), linux (AppImage)
+        - Icon: microphone icon — dark bg, violet accent (provide 256x256 PNG)
+        - Files: include `backend/` and `.venv/` for bundled distribution
+          (or provide setup instructions for Python dependency install)
+
+################################################################################
+## Environment & Requirements
+################################################################################
+
+------------------------------------------------------------------------
+System Requirements
+------------------------------------------------------------------------
+
+  - Python 3.11+
+  - Node.js 20+, npm 10+
+  - Git
+  - ffmpeg installed and on PATH (required by Whisper)
+  - Ollama installed and running (`ollama serve`)
+  - ~4GB disk space for model downloads (Whisper base ~140MB, Qwen2.5:3b ~2GB)
+  - 8GB RAM minimum recommended (Qwen 3B runs fine on CPU with 8GB)
+
+------------------------------------------------------------------------
+First Run (scripts/setup.sh)
+------------------------------------------------------------------------
+
+  #!/bin/bash
+  python -m venv .venv
+  source .venv/bin/activate
+  pip install -r requirements.txt
+  ollama pull qwen2.5:3b
+  cd frontend && npm install
+  echo "Setup complete. Run: bash scripts/dev.sh"
+
+------------------------------------------------------------------------
+Dev Run (scripts/dev.sh)
+------------------------------------------------------------------------
+
+  #!/bin/bash
+  source .venv/bin/activate
+  cd frontend && npm run dev
+
+  # The npm dev script starts both Vite and Electron via concurrently.
+  # Electron automatically starts the Python backend as a child process.
+
+------------------------------------------------------------------------
+~/.meetingmind/ (created on first run)
+------------------------------------------------------------------------
+
+  meetings.db         SQLite database of all meetings + notes
+  exports/            Saved .md and .pdf files
+  temp/               Temporary WAV files (auto-deleted after transcription)
+
+################################################################################
+## Prompt Engineering Notes
+################################################################################
+
+  Qwen2.5:3b is a small model. These rules ensure reliable structured output:
+
+  - Always use delimiter headers (=== SECTION ===) not natural language markers.
+    The model reliably splits on these even at 3B scale.
+  - Keep the prompt under 800 tokens + transcript. For very long meetings
+    (60+ min) truncate to first 6000 words before sending.
+  - Do NOT ask for JSON output — 3B models hallucinate JSON structure.
+    Parse the plain-text structured format in Python (simpler and more robust).
+  - Temperature: use default (0.7). Lower values make action item extraction
+    too rigid. Higher values cause hallucination of fake action items.
+  - If Qwen misses a section, `_parse_notes()` returns an empty list for that
+    section — the UI handles empty gracefully. No crash.
+
+################################################################################
+## Testing Plan
+################################################################################
+
+  tests/test_transcriber.py
+    - Test with a known short WAV file, verify non-empty transcript
+    - Test cleanup deletes temp file
+    - Test model load is cached (second call is fast)
+
+  tests/test_summariser.py
+    - Test with a fixed transcript string, verify all 5 sections are returned
+    - Test `_parse_notes()` handles missing sections gracefully (returns "")
+    - Test `generate_title()` returns a non-empty string
+    - Test `check_ollama()` returns False when Ollama not running
+
+  tests/test_exporter.py
+    - Test Markdown export contains all section headers
+    - Test PDF export creates a non-zero file size
+    - Test `slugify()` handles special characters correctly
+
+  tests/test_database.py
+    - Test save + retrieve round-trip for a MeetingRecord
+    - Test `get_all_meetings()` returns newest first
+    - Test `delete_meeting()` removes row and export files
+
+################################################################################
+## Completed Steps Log
+################################################################################
+
+(This section is updated as each step is completed. One entry per step,
+following the same style as the rest of this document.)
+
+================================================================================
+
+Step 1 — Project Setup & Environment
+--------------------------------------------------------------------------------
+Completed. All directories, virtual environment, and python dependencies 
+are set up. Ollama is verified. 
+Note: FFmpeg is missing from PATH and must be installed manually.
+================================================================================
+
+Step 2 — Configuration
+--------------------------------------------------------------------------------
+Completed. Created backend/config.py with all required paths, model names, and 
+the ensure_dirs() initialization function.
+================================================================================
+
+Step 3 — Database Layer
+--------------------------------------------------------------------------------
+Completed. Created db/migrations/001_initial.sql with the database schema and 
+backend/services/database.py with all CRUD operations (init_db, save, update, 
+delete, get_all, get_meeting).
+================================================================================
+
+Step 4 — Pydantic Schemas
+--------------------------------------------------------------------------------
+Completed. Created backend/models/schemas.py containing all required Pydantic 
+models for API requests, responses, and the database MeetingRecord.
+================================================================================
+
+Step 5 — Transcription Service
+--------------------------------------------------------------------------------
+Completed. Created backend/services/transcriber.py with lazy model loading, 
+file saving, audio transcription using openai-whisper, and file cleanup.
+================================================================================
+
+Step 6 — Prompt Templates
+--------------------------------------------------------------------------------
+Completed. Created backend/prompts/templates.py with NOTES_PROMPT, 
+TITLE_PROMPT, and STATUS_CHECK_PROMPT exact templates.
+================================================================================
+
+Step 7 — Summarisation Service
+--------------------------------------------------------------------------------
+Completed. Created backend/services/summariser.py with Ollama integration, 
+LLM response parsing into NotesResult, and title generation.
+================================================================================
+
+Step 8 — Export Service
+--------------------------------------------------------------------------------
+Completed. Created backend/services/exporter.py with markdown generation, 
+styled PDF generation using fpdf2, and file slugification helpers.
+================================================================================
+
+Step 9 — Server Entry Point
+--------------------------------------------------------------------------------
+Completed. Created backend/main.py with FastAPI instance, CORS middleware, and router inclusions.
+================================================================================
+
+Step 10 — Status Route
+--------------------------------------------------------------------------------
+Completed. Created backend/routes/status.py to expose system health checks.
+================================================================================
+
+Step 11 — Transcription Route
+--------------------------------------------------------------------------------
+Completed. Created backend/routes/record.py to handle file uploads and initial meeting creation.
+================================================================================
+
+Step 12 — Processing Route
+--------------------------------------------------------------------------------
+Completed. Created backend/routes/process.py to process transcripts and update the DB with notes.
+================================================================================
+
+Step 13 — History Routes
+--------------------------------------------------------------------------------
+Completed. Created backend/routes/history.py to fetch and delete past meetings, and update titles.
+================================================================================
+
+Step 14 — Export Routes
+--------------------------------------------------------------------------------
+Completed. Created backend/routes/export.py to download markdown and PDF exports.
+================================================================================
+
+Step 15 — Electron Scaffolding
+--------------------------------------------------------------------------------
+Completed. Scaffolded React+TypeScript frontend, installed all UI dependencies, configured Tailwind CSS tokens, set up CSS variables, and configured package.json for concurrently running Vite and Electron.
+================================================================================
+
+Step 16 — Electron Main Process
+--------------------------------------------------------------------------------
+Completed. Created electron/main.ts to spawn the Python backend via uvicorn, initialize the frameless BrowserWindow, handle window lifecycle events, and expose IPC handlers. Created electron/preload.ts for the context bridge. Added TypeScript compilation config for Electron.
+================================================================================
+
+Step 17 — App Shell & Layout
+--------------------------------------------------------------------------------
+Completed. Created the 3-column layout structure inside AppShell.tsx. Implemented the TopBar (with drag region), Sidebar (with New Meeting button), and StatusBar (with Whisper/Ollama status indicators). Set up App.tsx to conditionally render the main Workspace or Meeting Detail view placeholders based on the Zustand store state.
+================================================================================
+
+Step 18 — Recording Panel
+--------------------------------------------------------------------------------
+Completed. Implemented the horizontal RecordingPanel with three core components: AudioVisualiser using HTML5 canvas and Web Audio API AnalyserNode; RecordButton with dynamic idle/recording/processing states and Framer Motion pulse effects; and RecordingTimer formatting MM:SS. Added the panel to WorkspaceView.
+================================================================================
+
+Step 19 — useRecorder Hook
+--------------------------------------------------------------------------------
+Completed. Created the `useRecorder` hook integrating `MediaRecorder` for audio capture. Handled stream cleanup and blob accumulation. Implemented a custom 40-line `wavEncoder.ts` to convert decoded audio buffer Float32Array to a 16-bit PCM WAV. Added `api.ts` axios wrapper and wired up the hook to trigger create, transcribe, and process API calls sequentially while updating the global Zustand store.
+================================================================================
+
+Step 20 — Transcript Panel
+--------------------------------------------------------------------------------
+Completed. Created `TranscriptPanel.tsx` with scrollable container and dynamic header containing a live word count badge. Handled all three states: idle empty state with a subtle Mic icon, processing state featuring a Framer Motion skeleton pulse, and completed state rendering the raw transcript text. Also implemented `TranscriptLine.tsx` for future speaker diarization features. Added the TranscriptPanel to `WorkspaceView.tsx`.
+================================================================================
+
+Step 21 — Notes Panel
+--------------------------------------------------------------------------------
+Completed. Implemented `NotesContainer.tsx` with a custom `--bg-elevated` tab bar and Framer Motion animated tab switching. Created all 5 specialized sub-components: `SummaryTab` (rendering via react-markdown), `KeyPointsTab` (staggered animated list), `ActionItemsTab` (parsed list with interactive checkboxes, owner badges, and deadlines), `DecisionsTab` (diamond bullets list), and `FlashcardsTab` (pure CSS 3D flip-cards). Handled processing and empty states elegantly.
+================================================================================
+
+Step 22 — History Sidebar
+--------------------------------------------------------------------------------
+Completed. Fully implemented the `meetingStore.ts` history actions (`loadHistory`, `loadMeeting`, `deleteMeeting`, `createNewMeeting`) to map to the backend API. Updated `Sidebar.tsx` to render the list of past meetings automatically on mount. Created `HistoryEntry.tsx` to handle the display of individual meetings with active/hover states, formatted dates, and a trash icon for deletion.
+================================================================================
+
+Step 23 — Export Bar
+--------------------------------------------------------------------------------
+Completed. Built the `ExportBar.tsx` component with 'Download Markdown' and 'Download PDF' buttons. Positioned it at the bottom of the `NotesContainer` (it only renders when the meeting status is "done"). The buttons dynamically trigger the backend export endpoints using an injected invisible anchor tag to initiate the file downloads gracefully without leaving the page.
+================================================================================
+
+Step 24 — Global State
+--------------------------------------------------------------------------------
+Completed. Rigorously finalized the `meetingStore.ts` by defining the exact `Notes` interface mapping to the backend payload. Verified that all Zustand state variables, setter actions, and API-bound Thunk-like operations strictly adhere to the designated global state shape outline.
+================================================================================
+
+Step 25 — UI Polish & Final Integration
+--------------------------------------------------------------------------------
+Completed. Built a robust Toast notification system using Framer Motion and Zustand (`toastStore.ts`, `ToastContainer.tsx`). Added `EmptyStateView.tsx` to handle the first-launch empty layout elegantly. Made the meeting title inline-editable in `TopBar.tsx` wired to `PUT /api/history/{id}`. Added global keyboard shortcuts for tabs (Ctrl+1-5) and exporting (Ctrl+E). Finalized the `package.json` with the required `electron-builder` configuration for eventual app packaging. The application is now fully integrated.
+================================================================================
